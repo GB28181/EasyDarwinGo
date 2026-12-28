@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gorilla/context"
 	"github.com/gorilla/sessions"
 )
 
@@ -74,7 +73,6 @@ func Sessions(name string, store Store) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		s := &session{name, c.Request, store, nil, false, c.Writer, false}
 		c.Set(DefaultKey, s)
-		defer context.Clear(c.Request)
 		defer s.Save()
 		c.Next()
 	}
@@ -84,7 +82,6 @@ func GorillaSessions(name string, store Store) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		s := &session{name, c.Request, store, nil, false, c.Writer, true}
 		c.Set(DefaultKey, s)
-		defer context.Clear(c.Request)
 		c.Next()
 	}
 }

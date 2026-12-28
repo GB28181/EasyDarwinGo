@@ -3,12 +3,10 @@ package utils
 import (
 	"log"
 	"os"
-
-	"github.com/eiannone/keyboard"
 )
 
 func PauseExit() {
-	log.Println("Press any to exit")
-	keyboard.GetSingleKey()
+	log.Println("Press Enter to exit")
+	os.Stdin.Read(make([]byte, 1))
 	os.Exit(0)
 }

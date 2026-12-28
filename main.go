@@ -15,7 +15,6 @@ import (
 	"github.com/GB28181/EasyDarwin/routers"
 	"github.com/GB28181/EasyDarwin/rtsp"
 	"github.com/GB28181/EasyDarwin/utils"
-	figure "github.com/common-nighthawk/go-figure"
 	"github.com/GB28181/EasyDarwin/service"
 )
 
@@ -253,7 +252,7 @@ func main() {
 	if len(tail) > 0 {
 		cmd := strings.ToLower(tail[0])
 		if cmd == "install" || cmd == "stop" || cmd == "start" || cmd == "uninstall" {
-			figure.NewFigure("EasyDarwin", "", false).Print()
+			fmt.Println("EasyDarwin")
 			log.Println(svcConfig.Name, cmd, "...")
 			if err = service.Control(s, cmd); err != nil {
 				log.Println(err)
@@ -263,7 +262,7 @@ func main() {
 			return
 		}
 	}
-	figure.NewFigure("EasyDarwin", "", false).Print()
+	fmt.Println("EasyDarwin")
 	if err = s.Run(); err != nil {
 		log.Println(err)
 		utils.PauseExit()
