@@ -154,7 +154,7 @@ func NewSession(server *Server, conn net.Conn) *Session {
 	closeOld := config.RTSP.CloseOld
 
 	timeoutTCPConn := &RichConn{conn, time.Duration(timeoutMillis) * time.Millisecond}
-	debugLogEnable := utils.Conf().Section("rtsp").Key("debug_log_enable").MustInt(0)
+	debugLogEnable := config.RTSP.DebugLogEnable
 	session := &Session{
 		ID:     shortid.MustGenerate(),
 		Server: server,
@@ -338,53 +338,6 @@ func (session *Session) Start() {
 	}
 }
 
-func CheckAuth(authLine string, method string, sessionNonce string) error {
-	realmRex := regexp.MustCompile(`realm="(.*?)"`)
-	nonceRex := regexp.MustCompile(`nonce="(.*?)"`)
-	usernameRex := regexp.MustCompile(`username="(.*?)"`)
-	responseRex := regexp.MustCompile(`response="(.*?)"`)
-	uriRex := regexp.MustCompile(`uri="(.*?)"`)
-
-	realm := ""
-	nonce := ""
-	username := ""
-	response := ""
-	uri := ""
-	result1 := realmRex.FindStringSubmatch(authLine)
-	if len(result1) == 2 {
-		realm = result1[1]
-	} else {
-		return fmt.Errorf("CheckAuth error : no realm found")
-	}
-	result1 = nonceRex.FindStringSubmatch(authLine)
-	if len(result1) == 2 {
-		nonce = result1[1]
-	} else {
-		return fmt.Errorf("CheckAuth error : no nonce found")
-	}
-	if sessionNonce != nonce {
-		return fmt.Errorf("CheckAuth error : sessionNonce not same as nonce")
-	}
-	result1 = uriRex.FindStringSubmatch(authLine)
-	if len(result1) == 2 {
-		uri = result1[1]
-	} else {
-		return fmt.Errorf("CheckAuth error : uri not found")
-	}
-	var user models.User
-	err := db.SQLite.Where("Username = ?", username).First(&user).Error
-	if err != nil {
-		return fmt.Errorf("CheckAuth error : user not exists")
-	}
-	md5UserRealmPwd := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s:%s", username, realm, user.Password))))
-	md5MethodURL := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s", method, uri))))
-	myResponse := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s:%s", md5UserRealmPwd, nonce, md5MethodURL))))
-	if myResponse != response {
-		return fmt.Errorf("CheckAuth error : response not equal")
-	}
-	return nil
-}
-
 func validate(key []byte, salt []byte, request string) string {
 	mac := hmac.New(sha512.New, key)
 	mac.Write(salt)
@@ -413,6 +366,7 @@ func (session *Session) authenticate(req *Request) int {
 	if time.Now().After(expTime) {
 		fmt.Printf("signature has expired")
 		return 403
+	}
 	buf := bytes.NewBufferString("TV")
 	streamHex, _ := hex.DecodeString(session.streamSecret)
 	buf.Write(streamHex)
@@ -451,11 +405,7 @@ func (session *Session) handleRequest(req *Request) {
 		case "PLAY", "RECORD":
 			switch session.Type {
 			case SESSEION_TYPE_PLAYER:
-				if session.Pusher.HasPlayer(session.Player) {
-					session.Player.Pause(false)
-				} else {
-					session.Pusher.AddPlayer(session.Player)
-				}
+				session.Pusher.AddPlayer(session.Player)
 				// case SESSION_TYPE_PUSHER:
 				// 	session.Server.AddPusher(session.Pusher)
 			}
@@ -510,7 +460,7 @@ func (session *Session) handleRequest(req *Request) {
 		// This is to be consistent with API server.
 		code := session.authenticate(req)
 		if code != 200 {
-			logger.Printf("auth status is not 200 %d", code)
+			log.Debugf("auth status is not 200 %d", code)
 			res.Status = "Unauthorized"
 			res.StatusCode = code
 			nonce := fmt.Sprintf("%x", md5.Sum([]byte(shortid.MustGenerate())))
@@ -562,7 +512,7 @@ func (session *Session) handleRequest(req *Request) {
 		// This is to be consistent with API server.
 		code := session.authenticate(req)
 		if code != 200 {
-			logger.Printf("auth status is not 200 %d", code)
+			log.Debugf("auth status is not 200 %d", code)
 			res.Status = "Unauthorized"
 			res.StatusCode = code
 			nonce := fmt.Sprintf("%x", md5.Sum([]byte(shortid.MustGenerate())))
@@ -588,12 +538,12 @@ func (session *Session) handleRequest(req *Request) {
 		res.SetBody(session.Pusher.SDPRaw())
 	case "SETUP":
 		ts := req.Header["Transport"]
-		// control字段可能是`stream=1`字样，也可能是rtsp://...字样。即control可能是url的path，也可能是整个url
-		// ��
+		// control瀛楁鍙兘鏄痐stream=1`瀛楁牱锛屼篃鍙兘鏄痳tsp://...瀛楁牱銆傚嵆control鍙兘鏄痷rl鐨刾ath锛屼篃鍙兘鏄暣涓猽rl
+		// 渚锛
 		// a=control:streamid=1
-		// ��
+		// 渚锛
 		// a=control:rtsp://192.168.1.64/trackID=1
-		// ��
+		// 渚锛
 		// a=control:?ctype=video
 		setupUrl, err := url.Parse(req.URL)
 		if err != nil {
@@ -783,7 +733,7 @@ func (session *Session) handleRequest(req *Request) {
 			res.Status = "Error Status"
 			return
 		}
-		session.Player.Pause(true)
+		// TODO: implement pause
 	}
 }
 

@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #0f766e;
+  --color-primary-foreground: #ffffff;
+}
+
+body {
+  font-family: "Geist Variable", system-ui, -apple-system, sans-serif;
+}

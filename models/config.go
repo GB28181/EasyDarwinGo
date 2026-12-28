@@ -40,5 +40,6 @@ func initConfig() error {
 			Level: "info",
 		},
 	}
-	return ini.MapTo(config, "./easydarwin.ini")
+	_ = ini.MapTo(config, "./easydarwin.ini")
+	return nil
 }

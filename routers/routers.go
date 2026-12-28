@@ -9,8 +9,8 @@ import (
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
 	"github.com/EasyDarwin/EasyDarwin/cors"
-//	"github.com/penggy/EasyGoLib/utils"
 	"github.com/EasyDarwin/EasyDarwin/sessions"
+	gsessions "github.com/gorilla/sessions"
 	validator "gopkg.in/go-playground/validator.v8"
 )
 
@@ -52,10 +52,7 @@ var Router *gin.Engine
 func init() {
 	mime.AddExtensionType(".svg", "image/svg+xml")
 	mime.AddExtensionType(".m3u8", "application/vnd.apple.mpegurl")
-	// mime.AddExtensionType(".m3u8", "application/x-mpegurl")
 	mime.AddExtensionType(".ts", "video/mp2t")
-	// prevent on Windows with Dreamware installed, modified registry .css -> application/x-css
-	// see https://stackoverflow.com/questions/22839278/python-built-in-server-not-loading-css
 	mime.AddExtensionType(".css", "text/css; charset=utf-8")
 
 	gin.DisableConsoleColor()
@@ -100,15 +97,33 @@ func NeedLogin() gin.HandlerFunc {
 func Init() (err error) {
 	Router = gin.New()
 	pprof.Register(Router)
-	// Router.Use(gin.Logger())
 	Router.Use(gin.Recovery())
 	Router.Use(Errors())
-	Router.Use(cors.Default())
+	Router.Use(corsConfig())
+
+	// Session middleware (cookie-based, secret from config)
+	sessionStore := gsessions.NewCookieStore([]byte(config.HTTP.SessionSecret))
+	sessionStore.Options = &gsessions.Options{
+		Path:     "/",
+		MaxAge:   config.HTTP.TokenTimeout,
+		HttpOnly: true,
+	}
+	Router.Use(sessions.Sessions("easydarwin", &cookieStoreAdapter{store: sessionStore}))
 
 	Router.Use(static.Serve("/", static.LocalFile(config.HTTP.Static, true)))
 
+	// Public routes (no auth required; login is rate-limited)
 	{
 		api := Router.Group("/api/v1")
+		api.GET("/defaultlogininfo", API.DefaultLoginInfo)
+		api.GET("/login", RateLimit(loginLimiter), API.Login)
+		api.GET("/logout", API.Logout)
+	}
+
+	// Protected API routes
+	{
+		api := Router.Group("/api/v1", NeedLogin())
+		api.GET("/userinfo", API.GetUserInfo)
 		api.GET("/serverinfo", API.GetServerInfo)
 		api.GET("/restart", API.Restart)
 
@@ -119,8 +134,67 @@ func Init() (err error) {
 		api.GET("/stream/stop", API.StreamStop)
 
 		api.GET("/record/start", API.StartRecord)
+		api.GET("/record/stop", API.StopRecord)
 		api.GET("/record", API.QueryRecord)
 	}
 
+	// User management routes (protected)
+	{
+		user := Router.Group("/user", NeedLogin())
+		user.GET("/list", API.UserList)
+		user.GET("/save", API.UserSave)
+		user.GET("/remove", API.UserRemove)
+		user.GET("/resetPwd", API.UserResetPwd)
+		user.GET("/defaultPwd", API.UserDefaultPwd)
+		user.GET("/modify-password", API.UserModifyPassword)
+	}
+
+	// Health check (public, no auth)
+	Router.GET("/healthz", func(c *gin.Context) {
+		c.JSON(200, gin.H{"status": "ok"})
+	})
+
 	return
+}
+
+func corsConfig() gin.HandlerFunc {
+	if len(config.HTTP.CORSOrigins) == 0 {
+		return cors.Default()
+	}
+	cfg := cors.DefaultConfig()
+	cfg.AllowOriginFunc = nil
+	cfg.AllowAllOrigins = false
+	cfg.AllowOrigins = config.HTTP.CORSOrigins
+	return cors.New(cfg)
+}
+
+// cookieStoreAdapter adapts gorilla CookieStore to our sessions.Store interface.
+type cookieStoreAdapter struct {
+	store *gsessions.CookieStore
+}
+
+func (a *cookieStoreAdapter) Get(r *http.Request, name string) (*gsessions.Session, error) {
+	return a.store.Get(r, name)
+}
+
+func (a *cookieStoreAdapter) New(r *http.Request, name string) (*gsessions.Session, error) {
+	return a.store.New(r, name)
+}
+
+func (a *cookieStoreAdapter) Save(r *http.Request, w http.ResponseWriter, s *gsessions.Session) error {
+	return a.store.Save(r, w, s)
+}
+
+func (a *cookieStoreAdapter) RenewID(r *http.Request, w http.ResponseWriter, s *gsessions.Session) error {
+	return nil
+}
+
+func (a *cookieStoreAdapter) Options(opts sessions.Options) {
+	a.store.Options = &gsessions.Options{
+		Path:     opts.Path,
+		Domain:   opts.Domain,
+		MaxAge:   opts.MaxAge,
+		Secure:   opts.Secure,
+		HttpOnly: opts.HttpOnly,
+	}
 }

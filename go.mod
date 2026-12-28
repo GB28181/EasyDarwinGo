@@ -4,6 +4,7 @@ go 1.13
 
 require (
 	github.com/StackExchange/wmi v0.0.0-20180412205111-cdffdb33acae // indirect
+	github.com/alicebob/miniredis/v2 v2.41.0 // indirect
 	github.com/benbjohnson/immutable v0.2.0
 	github.com/common-nighthawk/go-figure v0.0.0-20190529165535-67e0ed34491a
 	github.com/eiannone/keyboard v0.0.0-20190314115158-7169d0afeb4f

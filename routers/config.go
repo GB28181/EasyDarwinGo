@@ -3,10 +3,12 @@ package routers
 import "github.com/go-ini/ini"
 
 type ConfigHTTP struct {
-	Static          string `ini:"static"`
-	TokenTimeout    int    `ini:"token_timeout"`
-	DefaultUsername string `ini:"default_username"`
-	DefaultPassword string `init:"default_password"`
+	Static          string   `ini:"static"`
+	TokenTimeout    int      `ini:"token_timeout"`
+	DefaultUsername string   `ini:"default_username"`
+	DefaultPassword string   `ini:"default_password"`
+	SessionSecret   string   `ini:"session_secret"`
+	CORSOrigins     []string `ini:"cors_origins"`
 }
 
 type ConfigLog struct {
@@ -27,10 +29,13 @@ func initConfig() error {
 			TokenTimeout:    7 * 86400,
 			DefaultUsername: "admin",
 			DefaultPassword: "admin",
+			SessionSecret:   "easydarwin-session-secret",
+			CORSOrigins:     []string{},
 		},
 		Log: ConfigLog{
 			Level: "info",
 		},
 	}
-	return ini.MapTo(config, "./easydarwin.ini")
+	_ = ini.MapTo(config, "./easydarwin.ini")
+	return nil
 }

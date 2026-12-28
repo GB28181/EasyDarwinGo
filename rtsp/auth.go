@@ -147,13 +147,16 @@ func CheckAuth(authLine string, method string, sessionNonce string) error {
 		return fmt.Errorf("CheckAuth error : uri not found")
 	}
 
-	// TODO: query user
+	password, err := authProvider.GetPassword(username)
+	if err != nil {
+		return fmt.Errorf("CheckAuth error : user not exists")
+	}
 
-	md5UserRealmPwd := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s:%s", username, realm, "user.Password"))))
+	md5UserRealmPwd := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s:%s", username, realm, password))))
 	md5MethodURL := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s", method, uri))))
 	myResponse := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s:%s", md5UserRealmPwd, nonce, md5MethodURL))))
 	if myResponse != response {
 		return fmt.Errorf("CheckAuth error : response not equal")
 	}
-	return fmt.Errorf("CheckAuth error : user not exists")
+	return nil
 }

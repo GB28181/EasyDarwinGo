@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/EasyDarwin/EasyDarwin/models"
+	"github.com/EasyDarwin/EasyDarwin/record"
 	"github.com/EasyDarwin/EasyDarwin/routers"
 	"github.com/EasyDarwin/EasyDarwin/rtsp"
 	"github.com/EasyDarwin/EasyDarwin/utils"
@@ -156,7 +157,7 @@ func (p *program) Start(s service.Service) (err error) {
 					log.Printf("Pull stream err :%v", err)
 					continue
 				}
-				rtsp.GetServer().AddPusher(pusher)
+				rtsp.GetServer().AddPusher(pusher, true)
 				//streams = streams[0:i]
 				//streams = append(streams[:i], streams[i+1:]...)
 			}
@@ -193,6 +194,10 @@ func (p *program) Start(s service.Service) (err error) {
 			time.Sleep(10 * time.Second)
 		}
 	}()
+
+	// Start recording cleanup (7 days retention)
+	record.StartCleanup(7 * 24 * time.Hour)
+
 	return
 }
 
@@ -228,9 +233,9 @@ func main() {
 	}
 
 	httpPort := config.HTTP.Port
-	cert := utils.Conf().Section("tls").Key("cert").MustString("")
-	key := utils.Conf().Section("tls").Key("key").MustString("")
-	streamSecret := utils.Conf().Section("rtsp").Key("stream_secret_key").MustString("")
+	cert := config.TLS.Cert
+	key := config.TLS.Key
+	streamSecret := config.RTSP.StreamSecretKey
 	rtspServer := rtsp.GetServer()
 	p := &program{
 		httpPort:     httpPort,

@@ -282,9 +282,8 @@ func (pusher *_Pusher) Stop() {
 	pusher.RTSPClient.Stop()
 }
 
-func (pusher *Pusher) CheckNoConnection() {
-	logger := pusher.Logger()
-	checkInterval := utils.Conf().Section("rtsp").Key("check_no_connection_interval").MustInt(30)
+func (pusher *_Pusher) CheckNoConnection() {
+	checkInterval := config.RTSP.CheckNoConnectionInterval
 	ticker := time.NewTicker(time.Duration(checkInterval) * time.Second)
 	for {
 		select {
@@ -295,18 +294,11 @@ func (pusher *Pusher) CheckNoConnection() {
 				if !pusher.Stoped() {
 					pusher.Stop()
 				}
-				logger.Println("pusher stopped: no player within timeout")
+				log.Info("pusher stopped: no player within timeout")
 				return
 			}
 		}
 	}
-}
-
-		player.QueueRTP(pack)
-		pusher.AddOutputBytes(pack.Buffer.Len())
-	}
-
-	return pusher
 }
 
 func (pusher *_Pusher) BroadcastRTP(pack *RTPPack) *_Pusher {
@@ -322,10 +314,10 @@ func (pusher *_Pusher) BroadcastRTP(pack *RTPPack) *_Pusher {
 	return pusher
 }
 
-func (pusher *Pusher) GetPlayerLen() int {
-	pusher.playersLock.RLock()
-	length := len(pusher.players)
-	pusher.playersLock.RUnlock()
+func (pusher *_Pusher) GetPlayerLen() int {
+	pusher.playersLocker.Lock()
+	length := pusher.players.Len()
+	pusher.playersLocker.Unlock()
 	return length
 }
 

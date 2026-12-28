@@ -3,39 +3,39 @@ package models_test
 import (
 	"testing"
 
-	"github.com/EasyDarwin/EasyDarwin/rtsp/record"
+	"github.com/EasyDarwin/EasyDarwin/models"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestTaskCURD(t *testing.T) {
 	assert := assert.New(t)
 
-	task := &record.Task{
-		ID:   "test01",
-		Path: "/test01",
+	task := &models.Task{
+		ID:       "test01",
+		PlayPath: "/test01",
 	}
 
-	err := record.AddTask(task)
+	err := models.AddTask(task)
 	assert.Nil(err)
 
-	task, err = record.GetTask("test02")
+	task, err = models.GetTask("test02")
 	assert.Nil(err)
 	assert.Nil(task)
 
-	task, err = record.GetTask("test01")
+	task, err = models.GetTask("test01")
 	assert.Nil(err)
 	assert.NotNil(task)
 	assert.Equal("test01", task.ID)
-	assert.Equal("/test01", task.Path)
+	assert.Equal("/test01", task.PlayPath)
 
-	tasks := record.GetAllTasks()
+	tasks := models.GetAllTasks()
 	assert.Equal(1, len(tasks))
 	assert.Equal("test01", tasks[0].ID)
-	assert.Equal("/test01", tasks[0].Path)
+	assert.Equal("/test01", tasks[0].PlayPath)
 
-	err = record.RemoveTask("test01")
+	err = models.RemoveTask("test01")
 	assert.Nil(err)
-	task, err = record.GetTask("test01")
+	task, err = models.GetTask("test01")
 	assert.Nil(err)
 	assert.Nil(task)
 }

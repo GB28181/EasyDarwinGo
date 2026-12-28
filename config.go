@@ -14,9 +14,20 @@ type ConfigService struct {
 	Description string `ini:"description"`
 }
 
+type ConfigTLS struct {
+	Cert string `ini:"cert"`
+	Key  string `ini:"key"`
+}
+
+type ConfigRTSP struct {
+	StreamSecretKey string `ini:"stream_secret_key"`
+}
+
 type Config struct {
 	HTTP    ConfigHTTP    `ini:"http"`
 	Service ConfigService `ini:"service"`
+	TLS     ConfigTLS     `ini:"tls"`
+	RTSP    ConfigRTSP    `ini:"rtsp"`
 }
 
 var config *Config

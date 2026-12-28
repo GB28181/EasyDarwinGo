@@ -75,7 +75,8 @@ func (storage *Storage) putStoragePath() {
 
 	newPath, err := storage.scanSpace()
 	if nil != err {
-		panic(err)
+		log.WithError(err).Warn("No storage path available, recording disabled")
+		currentPath = os.TempDir()
 	}
 	currentPath = newPath
 
@@ -97,6 +98,12 @@ func (storage *Storage) putStoragePath() {
 
 // InsertBlock into default storage
 func InsertBlock(te *models.TaskExecute, block *models.Block) error {
+	// Disk water level check
+	if !HasSpace() {
+		log.Warn("Disk space below threshold, dropping block")
+		return nil
+	}
+
 	// generate block ID
 	blockID, err := te.GenerateBlockID()
 	if nil != err {

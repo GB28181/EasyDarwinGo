@@ -88,7 +88,7 @@ func (player *_Player) Start() {
 		}
 		if pack == nil {
 			if !player.Stoped {
-				log.Error("Player[%s] not stoped, but queue take out nil pack", player.ID())
+				log.Errorf("Player[%s] not stoped, but queue take out nil pack", player.ID())
 			}
 			continue
 		}

@@ -42,10 +42,7 @@ func initConfig() error {
 			BlockSize:           2 * 1024 * 1024,
 		},
 	}
-	err := ini.MapTo(config, "./easydarwin.ini")
-	if nil != err {
-		return err
-	}
+	_ = ini.MapTo(config, "./easydarwin.ini")
 
 	if config.Record.BlockSize%directio.BlockSize != 0 {
 		return fmt.Errorf("block size should be multi of %d", directio.BlockSize)

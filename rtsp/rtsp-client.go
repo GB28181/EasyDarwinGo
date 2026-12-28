@@ -75,7 +75,7 @@ func NewRTSPClient(
 	if err != nil {
 		return
 	}
-	debugLogEnable := utils.Conf().Section("rtsp").Key("debug_log_enable").MustInt(0)
+	debugLogEnable := config.RTSP.DebugLogEnable
 	client = &RTSPClient{
 		Server:               server,
 		Stoped:               false,
@@ -94,86 +94,7 @@ func NewRTSPClient(
 		Agent:                agent,
 		debugLogEnable:       debugLogEnable != 0,
 	}
-	client.logger = log.New(os.Stdout, fmt.Sprintf("[%s]", client.ID), log.LstdFlags|log.Lshortfile)
-	if !utils.Debug {
-		client.logger.SetOutput(utils.GetLogWriter())
-	}
 	return
-}
-
-func DigestAuth(authLine string, method string, URL string) (string, error) {
-	l, err := url.Parse(URL)
-	if err != nil {
-		return "", fmt.Errorf("Url parse error:%v,%v", URL, err)
-	}
-	realm := ""
-	nonce := ""
-	realmRex := regexp.MustCompile(`realm="(.*?)"`)
-	result1 := realmRex.FindStringSubmatch(authLine)
-
-	nonceRex := regexp.MustCompile(`nonce="(.*?)"`)
-	result2 := nonceRex.FindStringSubmatch(authLine)
-
-	if len(result1) == 2 {
-		realm = result1[1]
-	} else {
-		return "", fmt.Errorf("auth error : no realm found")
-	}
-	if len(result2) == 2 {
-		nonce = result2[1]
-	} else {
-		return "", fmt.Errorf("auth error : no nonce found")
-	}
-	// response= md5(md5(username:realm:password):nonce:md5(public_method:url));
-	username := l.User.Username()
-	password, _ := l.User.Password()
-	l.User = nil
-	if l.Port() == "" {
-		l.Host = fmt.Sprintf("%s:%s", l.Host, "554")
-	}
-	md5UserRealmPwd := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s:%s", username, realm, password))))
-	md5MethodURL := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s", method, l.String()))))
-
-	response := fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("%s:%s:%s", md5UserRealmPwd, nonce, md5MethodURL))))
-	Authorization := fmt.Sprintf("Digest username=\"%s\", realm=\"%s\", nonce=\"%s\", uri=\"%s\", response=\"%s\"", username, realm, nonce, l.String(), response)
-	return Authorization, nil
-}
-
-func (client *RTSPClient) checkAuth(method string, resp *Response) (string, error) {
-	if resp.StatusCode == 401 {
-
-		// need auth.
-		AuthHeaders := resp.Header["WWW-Authenticate"]
-		auths, ok := AuthHeaders.([]string)
-
-		if ok {
-			for _, authLine := range auths {
-
-				if strings.IndexAny(authLine, "Digest") == 0 {
-					// 					realm="HipcamRealServer",
-					// nonce="3b27a446bfa49b0c48c3edb83139543d"
-					client.authLine = authLine
-					return DigestAuth(authLine, method, client.URL)
-				} else if strings.IndexAny(authLine, "Basic") == 0 {
-					// not support yet
-					// TODO..
-				}
-
-			}
-			return "", fmt.Errorf("auth error")
-		} else {
-			authLine, _ := AuthHeaders.(string)
-			if strings.IndexAny(authLine, "Digest") == 0 {
-				client.authLine = authLine
-				return DigestAuth(authLine, method, client.URL)
-			} else if strings.IndexAny(authLine, "Basic") == 0 {
-				// not support yet
-				// TODO..
-				return "", fmt.Errorf("not support Basic auth yet")
-			}
-		}
-	}
-	return "", nil
 }
 
 func (client *RTSPClient) requestStream(timeout time.Duration) (err error) {
@@ -287,7 +208,7 @@ func (client *RTSPClient) requestStream(timeout time.Duration) (err error) {
 				//RTP/AVP;unicast;client_port=64864-64865
 				err = client.UDPServer.SetupVideo()
 				if err != nil {
-					log.Error("Setup video err.%v", err)
+					log.Errorf("Setup video err.%v", err)
 					return err
 				}
 				headers["Transport"] = fmt.Sprintf("RTP/AVP/UDP;unicast;client_port=%d-%d", client.UDPServer.VPort, client.UDPServer.VControlPort)
@@ -296,7 +217,7 @@ func (client *RTSPClient) requestStream(timeout time.Duration) (err error) {
 			if session != "" {
 				headers["Session"] = session
 			}
-			log.Info("Parse DESCRIBE response, VIDEO VControl:%s, VCode:%s, url:%s,Session:%s,vRTPChannel:%d,vRTPControlChannel:%d",
+			log.Infof("Parse DESCRIBE response, VIDEO VControl:%s, VCode:%s, url:%s,Session:%s,vRTPChannel:%d,vRTPControlChannel:%d",
 				client.VControl, client.VCodec, _url, session, client.vRTPChannel, client.vRTPControlChannel)
 			resp, err = client.RequestWithPath("SETUP", _url, headers, true)
 			if err != nil {
@@ -305,7 +226,7 @@ func (client *RTSPClient) requestStream(timeout time.Duration) (err error) {
 			session, _ = resp.Header["Session"].(string)
 		case "audio":
 			if client.aChannelNum >= 2 {
-				log.Error("Session[%s] more than 2 channel, please look into it", session)
+				log.Errorf("Session[%s] more than 2 channel, please look into it", session)
 				continue
 			}
 			log.Infof("Session[%s] Setup audio channel:%d", session, client.aChannelNum)
@@ -457,19 +378,19 @@ func (client *RTSPClient) startStream() {
 				if rtp != nil {
 					rtpSN := uint16(rtp.SequenceNumber)
 					if client.lastRtpSN != 0 && client.lastRtpSN + 1 != rtpSN {
-						client.logger.Printf("%s, %d packets lost, current SN=%d, last SN=%d\n", client.String(), rtpSN - client.lastRtpSN, rtpSN, client.lastRtpSN)
+						log.Debugf("%s, %d packets lost, current SN=%d, last SN=%d", client.String(), rtpSN-client.lastRtpSN, rtpSN, client.lastRtpSN)
 					}
 					client.lastRtpSN = rtpSN
 				}
 
 				elapsed := time.Now().Sub(loggerTime)
 				if elapsed >= 30*time.Second {
-					client.logger.Printf("%v read rtp frame.", client)
+					log.Debugf("%v read rtp frame.", client)
 					loggerTime = time.Now()
 				}
 			}
 
-			client.InBytes += int(length + 4)
+			client.InBytes += uint(length + 4)
 			for _, h := range client.RTPHandles {
 				h(pack)
 			}

@@ -1,0 +1,23 @@
+version: "3.8"
+
+services:
+  easydarwin:
+    build: .
+    ports:
+      - "10008:10008"
+      - "8554:8554"
+    volumes:
+      - easydarwin-data:/data
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  easydarwin-data:
+  redis-data:

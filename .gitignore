@@ -18,3 +18,12 @@ log/
 *.orig
 .hg
 .hgignore
+
+# macOS
+.DS_Store
+
+# Node.js
+node_modules/
+
+# Legacy frontend (reference only)
+web_src_legacy/

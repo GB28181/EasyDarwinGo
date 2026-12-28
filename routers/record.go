@@ -86,3 +86,34 @@ func (h *APIHandler) QueryRecord(c *gin.Context) {
 		Data: tasks,
 	})
 }
+
+// StopRecord stops a recording task.
+func (h *APIHandler) StopRecord(c *gin.Context) {
+	id := c.Query("id")
+	if id == "" {
+		c.IndentedJSON(200, &StartRecordResponse{Code: 400, Msg: "id required"})
+		return
+	}
+
+	// Find and remove the recorder from the pusher
+	task, err := models.GetTask(id)
+	if err != nil || task == nil {
+		c.IndentedJSON(200, &StartRecordResponse{Code: 404, Msg: "task not found"})
+		return
+	}
+
+	pusher := rtsp.Instance.GetPusher(task.PlayPath, nil)
+	if pusher != nil {
+		if player := pusher.GetPlayer(id); player != nil {
+			player.Stop()
+			pusher.RemovePlayer(player)
+		}
+	}
+
+	if err := models.RemoveTask(id); err != nil {
+		c.IndentedJSON(200, &StartRecordResponse{Code: 500, Msg: err.Error()})
+		return
+	}
+
+	c.IndentedJSON(200, &StartRecordResponse{Code: 0, Msg: "OK"})
+}

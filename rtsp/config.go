@@ -3,12 +3,14 @@ package rtsp
 import "github.com/go-ini/ini"
 
 type ConfigRTSP struct {
-	NetworkBuffer       int `ini:"network_buffer"`
-	Timeout             int `ini:"timeout"`
-	AuthorizationEnable int `ini:"authorization_enable"`
-	CloseOld            int `ini:"close_old"`
-	GopCacheEnable      int `ini:"gop_cache_enable"`
-	Port                int `ini:"port"`
+	NetworkBuffer            int `ini:"network_buffer"`
+	Timeout                  int `ini:"timeout"`
+	AuthorizationEnable      int `ini:"authorization_enable"`
+	CloseOld                 int `ini:"close_old"`
+	GopCacheEnable           int `ini:"gop_cache_enable"`
+	Port                     int `ini:"port"`
+	CheckNoConnectionInterval int `ini:"check_no_connection_interval"`
+	DebugLogEnable            int `ini:"debug_log_enable"`
 }
 
 type ConfigRecord struct {
@@ -38,12 +40,13 @@ var config *Config
 func initConfig() error {
 	config = &Config{
 		RTSP: ConfigRTSP{
-			NetworkBuffer:       204800,
-			Timeout:             5 * 60 * 1000,
-			AuthorizationEnable: 0,
-			CloseOld:            0,
-			GopCacheEnable:      0,
-			Port:                554,
+			NetworkBuffer:            204800,
+			Timeout:                  5 * 60 * 1000,
+			AuthorizationEnable:      0,
+			CloseOld:                 0,
+			GopCacheEnable:           0,
+			Port:                     554,
+			CheckNoConnectionInterval: 30,
 		},
 		Player: ConfigPlayer{
 			SendQueueLength: 128,
@@ -53,5 +56,6 @@ func initConfig() error {
 			BlockSize:          2 * 1024 * 1024,
 		},
 	}
-	return ini.MapTo(config, "./easydarwin.ini")
+	_ = ini.MapTo(config, "./easydarwin.ini")
+	return nil
 }

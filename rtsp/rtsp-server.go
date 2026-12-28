@@ -3,7 +3,6 @@ package rtsp
 import (
 	"fmt"
 	"net"
-	"sync"
 
 	"github.com/benbjohnson/immutable"
 )
@@ -17,8 +16,7 @@ type Server struct {
 	TCPListener    *net.TCPListener
 	TCPPort        int
 	Stoped         bool
-	players        map[string]Player
-	playersLock    sync.RWMutex
+	streamSecret   string
 	addPusherCh    chan Pusher
 	removePusherCh chan Pusher
 	// Hooks
@@ -97,7 +95,13 @@ func (server *Server) initPushers() {
 }
 
 func (server *Server) _finishPushers() {
-	// TODO: stop all pushers
+	// Stop all pushers gracefully
+	for it := server.pushers.Iterator(); !it.Done(); {
+		_, _pusher := it.Next()
+		pusher := _pusher.(Pusher)
+		pusher.ClearPlayer()
+		pusher.Stop()
+	}
 	close(server.pusherCommandChannel)
 	server.pushers = immutable.NewMap(nil)
 }
@@ -106,7 +110,8 @@ func (server *Server) finishPushers() {
 	server.pusherCommandChannel <- server._finishPushers
 }
 
-func (server *Server) Start() (err error) {
+func (server *Server) Start(cert string, key string, streamSecret string) (err error) {
+	server.streamSecret = streamSecret
 	addr, err := net.ResolveTCPAddr("tcp", fmt.Sprintf(":%d", server.TCPPort))
 	if err != nil {
 		return
@@ -188,22 +193,6 @@ func (c *serverAddPusherCommand) Do() {
 	}
 
 	c.result <- added
-
-func (server *Server) TryAttachToPusher(session *Session) (int, *Pusher) {
-	server.pushersLock.Lock()
-	attached := 0
-	var pusher *Pusher = nil
-	if _pusher, ok := server.pushers[session.Path]; ok {
-		if _pusher.RebindSession(session) {
-			session.logger.Printf("Attached to a pusher")
-			attached = 1
-			pusher = _pusher
-		} else {
-			attached = -1
-		}
-	}
-	server.pushersLock.Unlock()
-	return attached, pusher
 }
 
 // AddPusher to Server
@@ -218,24 +207,6 @@ func (server *Server) AddPusher(pusher Pusher, closeOld bool) bool {
 	server.pusherCommandChannel <- cmd.Do
 
 	return <-cmd.result
-}
-
-type serverRemovePusherCommmand struct {
-	server *Server
-	ID     string
-	result chan int
-}
-
-func (c *serverRemovePusherCommmand) Do() {
-	_pusher, exist := c.server.pushers.Get(c.ID)
-	if exist {
-		c.server.pushers = c.server.pushers.Delete(c.ID)
-		log.Infof("pusher [%s] removed, now pusher size[%d]\n", c.ID, c.server.pushers.Len())
-
-		go _pusher.(Pusher).Stop()
-	}
-
-	c.result <- 1
 }
 
 type serverRemovePusherCommmand struct {
@@ -289,28 +260,6 @@ func (server *Server) RemovePusher(ID string) {
 
 	<-cmd.result
 }
-
-// AddOnGetPusherHandle to RTSP server
-func (server *Server) AddOnGetPusherHandle(handle OnGetPusherHandle) {
-	// TODO: handle state change func like windows message
-	server.onGetPusherHandles = append(server.onGetPusherHandles, handle)
-}
-
-// GetPusher according to path of request
-// pass session for dynamic create pusher lifecycle or other necessary reseaons
-func (server *Server) GetPusher(path string, session *Session) (pusher Pusher) {
-	_pusher, ok := server.GetPushers().Get(path)
-	if ok {
-		pusher = _pusher.(Pusher)
-	}
-
-	for _, handle := range server.onGetPusherHandles {
-		pusher = handle(server, session, path, pusher)
-	}
-
-	return
-}
-
 
 // GetPushers from RTSP server
 func (server *Server) GetPushers() *immutable.Map {

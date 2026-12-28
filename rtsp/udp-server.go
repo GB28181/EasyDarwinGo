@@ -186,7 +186,7 @@ func (s *UDPServer) SetupAudio(aChannel int) (err error) {
 				}
 				s.HandleRTP(pack)
 			} else {
-				log.Errorf("udp server read audio control pack error", err)
+				log.Errorf("udp server read audio control pack error:%v", err)
 				continue
 			}
 		}
