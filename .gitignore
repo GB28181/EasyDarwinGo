@@ -6,6 +6,7 @@ log/
 *.dll
 *.so
 *.dylib
+easydarwin
 
 # Test binary, built with `go test -c`
 *.test
@@ -27,3 +28,6 @@ node_modules/
 
 # Legacy frontend (reference only)
 web_src_legacy/
+
+# Local config (use easydarwin.ini.example instead)
+easydarwin.ini

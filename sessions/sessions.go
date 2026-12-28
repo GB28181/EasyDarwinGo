@@ -76,7 +76,6 @@ func Sessions(name string, store Store) gin.HandlerFunc {
 		c.Set(DefaultKey, s)
 		defer context.Clear(c.Request)
 		defer s.Save()
-		http.SetCookie(s.writer, sessions.NewCookie(s.name, s.ID(), s.Session().Options))
 		c.Next()
 	}
 }
