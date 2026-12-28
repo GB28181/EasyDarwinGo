@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EasyDarwin/EasyDarwin/rtsp"
-	"github.com/EasyDarwin/EasyDarwin/utils"
+	"github.com/GB28181/EasyDarwin/rtsp"
+	"github.com/GB28181/EasyDarwin/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/shirou/gopsutil/cpu"
 	"github.com/shirou/gopsutil/mem"

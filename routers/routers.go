@@ -8,8 +8,8 @@ import (
 	"github.com/gin-contrib/pprof"
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
-	"github.com/EasyDarwin/EasyDarwin/cors"
-	"github.com/EasyDarwin/EasyDarwin/sessions"
+	"github.com/GB28181/EasyDarwin/cors"
+	"github.com/GB28181/EasyDarwin/sessions"
 	gsessions "github.com/gorilla/sessions"
 	validator "gopkg.in/go-playground/validator.v8"
 )

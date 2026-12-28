@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EasyDarwin/EasyDarwin/models"
-	"github.com/EasyDarwin/EasyDarwin/record"
-	"github.com/EasyDarwin/EasyDarwin/routers"
-	"github.com/EasyDarwin/EasyDarwin/rtsp"
-	"github.com/EasyDarwin/EasyDarwin/utils"
+	"github.com/GB28181/EasyDarwin/models"
+	"github.com/GB28181/EasyDarwin/record"
+	"github.com/GB28181/EasyDarwin/routers"
+	"github.com/GB28181/EasyDarwin/rtsp"
+	"github.com/GB28181/EasyDarwin/utils"
 	figure "github.com/common-nighthawk/go-figure"
-	"github.com/EasyDarwin/EasyDarwin/service"
+	"github.com/GB28181/EasyDarwin/service"
 )
 
 var (

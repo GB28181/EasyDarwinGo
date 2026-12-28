@@ -3,7 +3,7 @@ package models_test
 import (
 	"testing"
 
-	"github.com/EasyDarwin/EasyDarwin/models"
+	"github.com/GB28181/EasyDarwin/models"
 	"github.com/stretchr/testify/assert"
 )
 

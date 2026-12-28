@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/EasyDarwin/EasyDarwin/models"
-	"github.com/EasyDarwin/EasyDarwin/sessions"
+	"github.com/GB28181/EasyDarwin/models"
+	"github.com/GB28181/EasyDarwin/sessions"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )

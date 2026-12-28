@@ -8,8 +8,8 @@ import (
 
 	"github.com/sirupsen/logrus"
 
-	"github.com/EasyDarwin/EasyDarwin/models"
-	"github.com/EasyDarwin/EasyDarwin/record"
+	"github.com/GB28181/EasyDarwin/models"
+	"github.com/GB28181/EasyDarwin/record"
 )
 
 type _Recorder struct {

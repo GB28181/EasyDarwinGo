@@ -3,8 +3,8 @@ package record
 import (
 	"container/list"
 
-	"github.com/EasyDarwin/EasyDarwin/models"
-	"github.com/EasyDarwin/EasyDarwin/utils"
+	"github.com/GB28181/EasyDarwin/models"
+	"github.com/GB28181/EasyDarwin/utils"
 	"github.com/ncw/directio"
 )
 

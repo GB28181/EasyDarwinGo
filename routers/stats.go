@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/EasyDarwin/EasyDarwin/rtsp"
-	"github.com/EasyDarwin/EasyDarwin/utils"
+	"github.com/GB28181/EasyDarwin/rtsp"
+	"github.com/GB28181/EasyDarwin/utils"
 	"github.com/gin-gonic/gin"
 )
 

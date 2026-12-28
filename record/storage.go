@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/EasyDarwin/EasyDarwin/models"
+	"github.com/GB28181/EasyDarwin/models"
 	"github.com/ncw/directio"
 
 	"github.com/sirupsen/logrus"

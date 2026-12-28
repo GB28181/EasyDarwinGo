@@ -1,6 +1,6 @@
 package routers
 
-import "github.com/EasyDarwin/EasyDarwin/utils"
+import "github.com/GB28181/EasyDarwin/utils"
 
 var BuildVersion = "v9.0"
 var BuildDateTime = ""

@@ -1,8 +1,8 @@
 package routers
 
 import (
-	"github.com/EasyDarwin/EasyDarwin/models"
-	"github.com/EasyDarwin/EasyDarwin/rtsp"
+	"github.com/GB28181/EasyDarwin/models"
+	"github.com/GB28181/EasyDarwin/rtsp"
 	"github.com/gin-gonic/gin"
 )
 
