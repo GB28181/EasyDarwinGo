@@ -23,6 +23,7 @@ require (
 	github.com/stretchr/testify v1.10.0
 	github.com/teris-io/shortid v0.0.0-20171029131806-771a37caa5cf
 	golang.org/x/sys v0.51.0
+	golang.org/x/crypto v0.62.0
 	google.golang.org/protobuf v1.36.12
 )
 

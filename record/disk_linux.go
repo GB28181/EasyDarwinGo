@@ -17,10 +17,12 @@ func DiskUsage(path string) (disk *DiskStatus, err error) {
 	if err != nil {
 		return
 	}
+	all := fs.Blocks * uint64(fs.Bsize)
+	free := fs.Bfree * uint64(fs.Bsize)
 	disk = &DiskStatus{
-		All:  fs.Blocks * uint64(fs.Bsize),
-		Free: fs.Bfree * uint64(fs.Bsize),
-		Used: disk.All - disk.Free,
+		All:  all,
+		Free: free,
+		Used: all - free,
 	}
 	return
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/GB28181/EasyDarwin/models"
 	"github.com/GB28181/EasyDarwin/sessions"
+	"github.com/GB28181/EasyDarwin/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -39,7 +40,7 @@ func (h *APIHandler) Login(c *gin.Context) {
 		return
 	}
 
-	if user.Password != password {
+	if !utils.CheckPassword(user.Password, password) {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
 		return
 	}
@@ -120,7 +121,7 @@ func (h *APIHandler) UserSave(c *gin.Context) {
 	if id == "" {
 		// New user
 		id = uuid.New().String()
-		defaultPwd := fmt.Sprintf("%x", md5.Sum([]byte(config.HTTP.DefaultPassword)))
+		defaultPwd, _ := utils.HashPassword(fmt.Sprintf("%x", md5.Sum([]byte(config.HTTP.DefaultPassword))))
 		user := &models.User{
 			ID:       id,
 			Name:     name,
@@ -177,7 +178,7 @@ func (h *APIHandler) UserResetPwd(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		return
 	}
-	user.Password = fmt.Sprintf("%x", md5.Sum([]byte(config.HTTP.DefaultPassword)))
+	user.Password, _ = utils.HashPassword(fmt.Sprintf("%x", md5.Sum([]byte(config.HTTP.DefaultPassword))))
 	if err := models.SaveUser(user); err != nil {
 		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -216,10 +217,11 @@ func (h *APIHandler) UserModifyPassword(c *gin.Context) {
 			return
 		}
 		// For admin, we'd need to update config. For now, create a user record.
+		hashedPwd, _ := utils.HashPassword(newPassword)
 		user := &models.User{
 			ID:       "admin",
 			Name:     config.HTTP.DefaultUsername,
-			Password: newPassword,
+			Password: hashedPwd,
 		}
 		models.SaveUser(user)
 	} else {
@@ -228,11 +230,11 @@ func (h *APIHandler) UserModifyPassword(c *gin.Context) {
 			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "user not found"})
 			return
 		}
-		if user.Password != oldPassword {
+		if !utils.CheckPassword(user.Password, oldPassword) {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "wrong old password"})
 			return
 		}
-		user.Password = newPassword
+		user.Password, _ = utils.HashPassword(newPassword)
 		models.SaveUser(user)
 	}
 
