@@ -43,6 +43,7 @@ docker-compose up -d
 | 架构文档 | `docs/architecture.md` | 模块依赖、数据流、并发模型 |
 | 当前状态 | `docs/current-state.md` | 完成度、修改范围、下一步 |
 | 架构研究 | `docs/research/` | 全仓库源码分析、修复记录 |
+| 新手指南 | `docs/specs/getting-started.md` | 零配置启动、首次使用、常见问题 |
 | 产品需求 | `docs/specs/product-requirements.md` | 产品定位、功能清单、用户旅程 |
 | API 规范 | `docs/specs/api-spec.md` | HTTP API + RTSP 认证接口 |
 | 部署指南 | `docs/specs/deployment-guide.md` | 环境要求、Docker、故障排查 |

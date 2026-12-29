@@ -11,7 +11,7 @@
 - 部署环境：开发
 - 项目地图与架构：`docs/architecture.md`
 - 当前状态：`docs/current-state.md`
-- 需求与功能设计：`docs/specs/`
+- 需求与功能设计：`docs/specs/`（含 `getting-started.md` 新手入门教程）
 - 决策记录：`docs/decisions/`
 - 测试报告：`docs/test-reports/`
 - 任务交接：`docs/handovers/`
