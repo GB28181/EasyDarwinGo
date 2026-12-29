@@ -42,7 +42,7 @@ func initConfig() error {
 		RTSP: ConfigRTSP{
 			NetworkBuffer:            204800,
 			Timeout:                  5 * 60 * 1000,
-			AuthorizationEnable:      0,
+			AuthorizationEnable:      1,
 			CloseOld:                 0,
 			GopCacheEnable:           0,
 			Port:                     554,

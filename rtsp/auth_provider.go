@@ -53,7 +53,9 @@ func (m *MockUserProvider) RemoveUser(username string) {
 }
 
 // authProvider is the package-level user provider used by CheckAuth.
-var authProvider UserProvider = NewMockUserProvider()
+// Defaults to RedisUserProvider for production persistence.
+// Falls back to MockUserProvider if Redis is unavailable.
+var authProvider UserProvider = NewRedisUserProvider()
 
 // SetUserProvider replaces the default user provider.
 func SetUserProvider(p UserProvider) {

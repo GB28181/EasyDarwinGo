@@ -4,7 +4,7 @@ import "github.com/go-ini/ini"
 
 type ConfigHTTP struct {
 	DefaultUsername string `ini:"default_username"`
-	DefaultPassword string `init:"default_password"`
+	DefaultPassword string `ini:"default_password"`
 }
 
 type ConfigLog struct {
@@ -42,4 +42,14 @@ func initConfig() error {
 	}
 	_ = ini.MapTo(config, "./easydarwin.ini")
 	return nil
+}
+
+// GetDefaultUsername returns the default admin username.
+func GetDefaultUsername() string {
+	return config.HTTP.DefaultUsername
+}
+
+// GetDefaultPassword returns the default admin password.
+func GetDefaultPassword() string {
+	return config.HTTP.DefaultPassword
 }
