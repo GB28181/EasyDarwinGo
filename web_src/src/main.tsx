@@ -1,17 +1,18 @@
-import { StrictMode } from "react";
+import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { queryClient } from "@/lib/query-client";
 import { Layout } from "@/components/layout";
-import { DashboardPage } from "@/pages/dashboard";
-import { PushersPage } from "@/pages/pushers";
-import { PlayersPage } from "@/pages/players";
-import { RecordersPage } from "@/pages/recorders";
-import { UsersPage } from "@/pages/users";
-import { AboutPage } from "@/pages/about";
 import { LoginPage } from "@/pages/login";
 import "@/index.css";
+
+const DashboardPage = lazy(() => import("@/pages/dashboard").then(m => ({ default: m.DashboardPage })));
+const PushersPage = lazy(() => import("@/pages/pushers").then(m => ({ default: m.PushersPage })));
+const PlayersPage = lazy(() => import("@/pages/players").then(m => ({ default: m.PlayersPage })));
+const RecordersPage = lazy(() => import("@/pages/recorders").then(m => ({ default: m.RecordersPage })));
+const UsersPage = lazy(() => import("@/pages/users").then(m => ({ default: m.UsersPage })));
+const AboutPage = lazy(() => import("@/pages/about").then(m => ({ default: m.AboutPage })));
 
 const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
@@ -19,12 +20,12 @@ const router = createBrowserRouter([
     path: "/",
     element: <Layout />,
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: "pushers", element: <PushersPage /> },
-      { path: "players", element: <PlayersPage /> },
-      { path: "recorders", element: <RecordersPage /> },
-      { path: "users", element: <UsersPage /> },
-      { path: "about", element: <AboutPage /> },
+      { index: true, element: <Suspense fallback={<p>加载中...</p>}><DashboardPage /></Suspense> },
+      { path: "pushers", element: <Suspense fallback={<p>加载中...</p>}><PushersPage /></Suspense> },
+      { path: "players", element: <Suspense fallback={<p>加载中...</p>}><PlayersPage /></Suspense> },
+      { path: "recorders", element: <Suspense fallback={<p>加载中...</p>}><RecordersPage /></Suspense> },
+      { path: "users", element: <Suspense fallback={<p>加载中...</p>}><UsersPage /></Suspense> },
+      { path: "about", element: <Suspense fallback={<p>加载中...</p>}><AboutPage /></Suspense> },
     ],
   },
 ]);
