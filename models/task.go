@@ -1,9 +1,10 @@
 package models
 
 import (
+	"context"
 	"fmt"
 
-	"github.com/go-redis/redis"
+	"github.com/redis/go-redis/v9"
 	proto "github.com/golang/protobuf/proto"
 )
 
@@ -14,7 +15,7 @@ func AddTask(task *Task) error {
 		log.Errorf("Marshal task [%v]", err)
 		return err
 	}
-	_, err = db.HSet("task", task.ID, bytes).Result()
+	_, err = db.HSet(context.Background(), "task", task.ID, bytes).Result()
 
 	if nil != err {
 		log.Errorf("DB add [%v]", err)
@@ -27,7 +28,7 @@ func AddTask(task *Task) error {
 // GetTask of record
 func GetTask(ID string) (*Task, error) {
 	var bytes string
-	bytes, err := db.HGet("task", ID).Result()
+	bytes, err := db.HGet(context.Background(), "task", ID).Result()
 	if nil != err {
 		if redis.Nil == err {
 			return nil, nil
@@ -47,7 +48,7 @@ func GetTask(ID string) (*Task, error) {
 
 // RemoveTask of record
 func RemoveTask(ID string) (err error) {
-	_, err = db.HDel("task", ID).Result()
+	_, err = db.HDel(context.Background(), "task", ID).Result()
 	if nil != err {
 		log.Errorf("DB del [%v]", err)
 		return
@@ -58,7 +59,7 @@ func RemoveTask(ID string) (err error) {
 
 // GetAllTasks of record
 func GetAllTasks() (tasks []*Task) {
-	all := db.HGetAll("task")
+	all := db.HGetAll(context.Background(), "task")
 
 	for _, bytes := range all.Val() {
 		task := &Task{}

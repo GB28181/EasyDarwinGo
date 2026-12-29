@@ -1,10 +1,11 @@
 package models
 
 import (
+	"context"
 	"fmt"
 	"time"
 
-	"github.com/go-redis/redis"
+	"github.com/redis/go-redis/v9"
 	proto "github.com/golang/protobuf/proto"
 	"github.com/sirupsen/logrus"
 )
@@ -17,7 +18,7 @@ func AddExecuteTask(task *Task, te *TaskExecute) error {
 		return err
 	}
 
-	_, err = db.ZAdd(
+	_, err = db.ZAdd(context.Background(), 
 		task.getExecuteKey(),
 		redis.Z{
 			Score:  float64(te.StartTime),
@@ -30,20 +31,20 @@ func AddExecuteTask(task *Task, te *TaskExecute) error {
 	}
 
 	// TODO: speed up DB operate in parallel mode
-	_, err = db.Set(te.getTaskExecuteKey(), bytes, 0).Result()
+	_, err = db.Set(context.Background(), te.getTaskExecuteKey(), bytes, 0).Result()
 
 	if nil != err {
 		log.Errorf("DB zadd [%v]", err)
 		return err
 	}
 
-	_, err = db.Set(te.getTaskExecuteStartTimeKey(), te.StartTime, 0).Result()
+	_, err = db.Set(context.Background(), te.getTaskExecuteStartTimeKey(), te.StartTime, 0).Result()
 	if nil != err {
 		log.Errorf("DB set [%v]", err)
 		return err
 	}
 
-	_, err = db.Set(te.getTaskExecuteEndTimeKey(), te.EndTime, 0).Result()
+	_, err = db.Set(context.Background(), te.getTaskExecuteEndTimeKey(), te.EndTime, 0).Result()
 	if nil != err {
 		log.Errorf("DB set [%v]", err)
 		return err
@@ -56,7 +57,7 @@ func AddExecuteTask(task *Task, te *TaskExecute) error {
 func GetExecuteTask(te *TaskExecute) error {
 	var bytes []byte
 
-	if cmd := db.Get(te.getTaskExecuteKey()); nil != cmd.Err() {
+	if cmd := db.Get(context.Background(), te.getTaskExecuteKey()); nil != cmd.Err() {
 		log.WithError(cmd.Err()).WithField("cmd", cmd.Args()).Error("redis")
 		return ErrorDBOperation
 	} else {
@@ -69,14 +70,14 @@ func GetExecuteTask(te *TaskExecute) error {
 		return ErrorTaskExecuteMalformed
 	}
 
-	startTime, err := db.Get(te.getTaskExecuteStartTimeKey()).Int64()
+	startTime, err := db.Get(context.Background(), te.getTaskExecuteStartTimeKey()).Int64()
 	if nil != err {
 		log.Errorf("DB set [%v]", err)
 		return err
 	}
 	te.StartTime = startTime
 
-	endTime, err := db.Get(te.getTaskExecuteEndTimeKey()).Int64()
+	endTime, err := db.Get(context.Background(), te.getTaskExecuteEndTimeKey()).Int64()
 	if nil != err {
 		log.Errorf("DB set [%v]", err)
 		return err
@@ -89,7 +90,7 @@ func GetExecuteTask(te *TaskExecute) error {
 // UpdateExecuteTaskEndTime to store
 func UpdateExecuteTaskEndTime(te *TaskExecute, endTime int64) error {
 	// TODO: using zset store execute end time
-	cmd := db.Set(te.getTaskExecuteEndTimeKey(), endTime, 0)
+	cmd := db.Set(context.Background(), te.getTaskExecuteEndTimeKey(), endTime, 0)
 	if nil != cmd.Err() {
 		log.WithField("cmd", cmd.Args()).Error("redis")
 		return cmd.Err()
@@ -100,7 +101,7 @@ func UpdateExecuteTaskEndTime(te *TaskExecute, endTime int64) error {
 
 // ExecuteTask returns
 func ExecuteTask(task *Task, SDPRaw string) (*TaskExecute, error) {
-	executeID, err := db.Incr(task.getExecuteSeqKey()).Result()
+	executeID, err := db.Incr(context.Background(), task.getExecuteSeqKey()).Result()
 	if nil != err {
 		log.Errorf("DB incr [%v]", err)
 		return nil, err
@@ -143,7 +144,7 @@ func (te *TaskExecute) getTaskExecuteBlockTimeKey() string {
 
 // GenerateBlockID is continous and unique
 func (te *TaskExecute) GenerateBlockID() (int64, error) {
-	cmd := db.Incr(te.getTaskExecuteBlockIDKey())
+	cmd := db.Incr(context.Background(), te.getTaskExecuteBlockIDKey())
 
 	if nil != cmd.Err() {
 		log.WithFields(logrus.Fields{

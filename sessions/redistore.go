@@ -1,13 +1,14 @@
 package sessions
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"time"
 
-	"github.com/go-redis/redis"
+	"github.com/redis/go-redis/v9"
 	"github.com/gorilla/securecookie"
 	gsessions "github.com/gorilla/sessions"
 	"github.com/teris-io/shortid"
@@ -163,7 +164,7 @@ func (s *RediStore) New(r *http.Request, name string) (*gsessions.Session, error
 
 func (s *RediStore) RenewID(r *http.Request, w http.ResponseWriter, session *gsessions.Session) error {
 	_id := session.ID
-	data, err := s.RedisClient.Get(s.keyPrefix + _id).Result()
+	data, err := s.RedisClient.Get(context.Background(), s.keyPrefix+_id).Result()
 	if err != nil {
 		return err
 	}
@@ -172,7 +173,7 @@ func (s *RediStore) RenewID(r *http.Request, w http.ResponseWriter, session *gse
 	if age == 0 {
 		age = s.DefaultMaxAge
 	}
-	_, err = s.RedisClient.Set(s.keyPrefix+session.ID, data, time.Duration(age)*time.Second).Result()
+	_, err = s.RedisClient.Set(context.Background(), s.keyPrefix+session.ID, data, time.Duration(age)*time.Second).Result()
 	if err != nil {
 		return err
 	}
@@ -213,14 +214,14 @@ func (s *RediStore) save(session *gsessions.Session) error {
 	if age == 0 {
 		age = s.DefaultMaxAge
 	}
-	_, err = s.RedisClient.Set(s.keyPrefix+session.ID, b, time.Duration(age)*time.Second).Result()
+	_, err = s.RedisClient.Set(context.Background(), s.keyPrefix+session.ID, b, time.Duration(age)*time.Second).Result()
 	return err
 }
 
 // load reads the session from redis.
 // returns true if there is a sessoin data in DB
 func (s *RediStore) load(session *gsessions.Session) (bool, error) {
-	data, err := s.RedisClient.Get(s.keyPrefix + session.ID).Result()
+	data, err := s.RedisClient.Get(context.Background(), s.keyPrefix+session.ID).Result()
 	if err != nil {
 		return false, err
 	}
@@ -232,6 +233,6 @@ func (s *RediStore) load(session *gsessions.Session) (bool, error) {
 
 // delete removes keys from redis if MaxAge<0
 func (s *RediStore) delete(session *gsessions.Session) error {
-	_, err := s.RedisClient.Del(s.keyPrefix + session.ID).Result()
+	_, err := s.RedisClient.Del(context.Background(), s.keyPrefix+session.ID).Result()
 	return err
 }

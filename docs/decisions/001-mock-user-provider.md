@@ -27,8 +27,10 @@
 
 ## 已知代价
 
-- Mock 实现不支持持久化，重启后用户丢失（生产环境需替换）
-- 密码以明文存储在内存中（Digest Auth 需要明文计算 MD5）
+- **Mock 不支持持久化**：重启后自定义用户丢失，仅保留默认 `admin/admin`
+- **密码明文存储**：Digest Auth 需要明文计算 MD5，内存中密码为明文
+- **不适用于生产环境**：Mock 仅用于开发和测试，生产环境必须替换为持久化实现（如 `RedisUserProvider`）
+- **当前状态**：`MockUserProvider` 为最终实现，无 `RedisUserProvider` 实现计划（用户管理 API 已独立实现 Redis 用户存储，RTSP 认证层与 HTTP 用户管理层解耦）
 
 ## 重新评估条件
 

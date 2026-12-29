@@ -1,9 +1,10 @@
 package models
 
 import (
+	"context"
 	"time"
 
-	"github.com/go-redis/redis"
+	"github.com/redis/go-redis/v9"
 )
 
 var db *redis.Client
@@ -17,7 +18,7 @@ func initDB() error {
 
 	// Verify connectivity with retry
 	for i := 0; i < 3; i++ {
-		if err := db.Ping().Err(); err == nil {
+		if err := db.Ping(context.Background()).Err(); err == nil {
 			return nil
 		}
 		time.Sleep(time.Duration(i+1) * time.Second)

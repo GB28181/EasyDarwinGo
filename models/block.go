@@ -1,10 +1,11 @@
 package models
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 
-	"github.com/go-redis/redis"
+	"github.com/redis/go-redis/v9"
 	proto "github.com/golang/protobuf/proto"
 )
 
@@ -20,7 +21,7 @@ func (block *Block) getBlockKey() string {
 // AddBlockIndex to store
 func AddBlockIndex(block *Block) error {
 	// add block index
-	if cmd := db.ZAdd(
+	if cmd := db.ZAdd(context.Background(), 
 		block.TaskExecute.getTaskExecuteBlockTimeKey(),
 		redis.Z{
 			Score:  float64(block.StartTime),
@@ -47,7 +48,7 @@ func AddBlockIndex(block *Block) error {
 		return err
 	}
 
-	if cmd := db.Set(plainBlock.getBlockKey(), bytes, 0); nil != cmd.Err() {
+	if cmd := db.Set(context.Background(), plainBlock.getBlockKey(), bytes, 0); nil != cmd.Err() {
 		log.WithField("cmd", cmd.Args()).Error("redis")
 		return cmd.Err()
 	}
@@ -57,7 +58,7 @@ func AddBlockIndex(block *Block) error {
 
 // GetBlockByID according taskID executeID and blockID
 func GetBlockByID(block *Block) error {
-	cmd := db.Get(block.getBlockKey())
+	cmd := db.Get(context.Background(), block.getBlockKey())
 	if bytes, err := cmd.Bytes(); nil != err {
 		log.WithField("cmd", cmd.Args()).Error("redis")
 		return cmd.Err()
@@ -71,9 +72,9 @@ func GetBlockByID(block *Block) error {
 
 // GetBlockByTime according taskID executeID and time
 func GetBlockByTime(block *Block, time int64) error {
-	cmd := db.ZRangeByScore(
+	cmd := db.ZRangeByScore(context.Background(),
 		block.TaskExecute.getTaskExecuteBlockTimeKey(),
-		redis.ZRangeBy{
+		&redis.ZRangeBy{
 			Min:    fmt.Sprintf("%d", time),
 			Max:    "+inf",
 			Offset: 0,

@@ -11,7 +11,7 @@ import (
 	"github.com/GB28181/EasyDarwin/cors"
 	"github.com/GB28181/EasyDarwin/sessions"
 	gsessions "github.com/gorilla/sessions"
-	validator "gopkg.in/go-playground/validator.v8"
+	validator "github.com/go-playground/validator/v10"
 )
 
 /**
@@ -70,7 +70,7 @@ func Errors() gin.HandlerFunc {
 					errs := err.Err.(validator.ValidationErrors)
 					for _, err := range errs {
 						c.AbortWithStatusJSON(http.StatusBadRequest,
-							fmt.Sprintf("%s %s", err.Field, err.Tag))
+							fmt.Sprintf("%s %s", err.Field(), err.Tag()))
 						return
 					}
 				default:

@@ -1,6 +1,10 @@
 package models
 
-import proto "github.com/golang/protobuf/proto"
+import (
+	"context"
+
+	proto "github.com/golang/protobuf/proto"
+)
 
 // AddStream to DB
 func AddStream(stream *Stream) error {
@@ -9,7 +13,7 @@ func AddStream(stream *Stream) error {
 		log.Errorf("Marshal stream [%v]", err)
 		return err
 	}
-	cmd := db.HSet("stream", stream.ID, bytes)
+	cmd := db.HSet(context.Background(), "stream", stream.ID, bytes)
 
 	if nil != cmd.Err() {
 		log.WithError(cmd.Err()).WithField("cmd", cmd.Args()).Error("redis")
@@ -21,7 +25,7 @@ func AddStream(stream *Stream) error {
 
 // RemoveStream from DB
 func RemoveStream(ID string) error {
-	cmd := db.HDel("stream", ID)
+	cmd := db.HDel(context.Background(), "stream", ID)
 	if err := cmd.Err(); nil != err {
 		log.WithError(err).WithField("cmd", cmd.Args()).Error("redis")
 		return ErrorDB
@@ -32,7 +36,7 @@ func RemoveStream(ID string) error {
 
 // GetAllStream stored in DB
 func GetAllStream() (streams []*Stream, err error) {
-	all := db.HGetAll("stream")
+	all := db.HGetAll(context.Background(), "stream")
 
 	if err = all.Err(); err != nil {
 		return

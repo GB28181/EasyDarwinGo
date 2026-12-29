@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 )
@@ -22,12 +23,12 @@ func AddUser(user *User) error {
 	if err != nil {
 		return err
 	}
-	return db.Set(userKey(user.ID), data, 0).Err()
+	return db.Set(context.Background(), userKey(user.ID), data, 0).Err()
 }
 
 // GetUser retrieves a user by ID.
 func GetUser(id string) (*User, error) {
-	data, err := db.Get(userKey(id)).Bytes()
+	data, err := db.Get(context.Background(), userKey(id)).Bytes()
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +41,7 @@ func GetUser(id string) (*User, error) {
 
 // GetUserByName retrieves a user by username.
 func GetUserByName(name string) (*User, error) {
-	id, err := db.Get(fmt.Sprintf("user:name:%s", name)).Result()
+	id, err := db.Get(context.Background(), fmt.Sprintf("user:name:%s", name)).Result()
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +50,7 @@ func GetUserByName(name string) (*User, error) {
 
 // ListUsers returns all users.
 func ListUsers() ([]*User, error) {
-	keys, err := db.Keys("user:*").Result()
+	keys, err := db.Keys(context.Background(), "user:*").Result()
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +59,7 @@ func ListUsers() ([]*User, error) {
 		if len(key) > 10 && key[:10] == "user:name:" {
 			continue
 		}
-		data, err := db.Get(key).Bytes()
+		data, err := db.Get(context.Background(), key).Bytes()
 		if err != nil {
 			continue
 		}
@@ -78,9 +79,9 @@ func RemoveUser(id string) error {
 		return err
 	}
 	if user != nil {
-		db.Del(fmt.Sprintf("user:name:%s", user.Name))
+		db.Del(context.Background(), fmt.Sprintf("user:name:%s", user.Name))
 	}
-	return db.Del(userKey(id)).Err()
+	return db.Del(context.Background(), userKey(id)).Err()
 }
 
 // SaveUser creates or updates a user.
@@ -90,9 +91,9 @@ func SaveUser(user *User) error {
 		return err
 	}
 	pipe := db.Pipeline()
-	pipe.Set(userKey(user.ID), data, 0)
-	pipe.Set(fmt.Sprintf("user:name:%s", user.Name), user.ID, 0)
-	_, err = pipe.Exec()
+	pipe.Set(context.Background(), userKey(user.ID), data, 0)
+	pipe.Set(context.Background(), fmt.Sprintf("user:name:%s", user.Name), user.ID, 0)
+	_, err = pipe.Exec(context.Background())
 	return err
 }
 
