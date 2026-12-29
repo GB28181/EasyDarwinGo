@@ -116,8 +116,13 @@ func (p *program) Start(s service.Service) (err error) {
 		for range routers.API.RestartChan {
 			p.StopHTTP()
 			p.StopRTSP()
-			// utils.ReloadConf()
-			// TODO : reload config and init
+			ReloadConfig()
+			routers.ReloadConfig()
+			rtsp.ReloadConfig()
+			p.httpPort = config.HTTP.Port
+			p.cert = config.TLS.Cert
+			p.key = config.TLS.Key
+			p.streamSecret = config.RTSP.StreamSecretKey
 			p.StartRTSP()
 			p.StartHTTP()
 		}

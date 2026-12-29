@@ -39,3 +39,8 @@ func initConfig() error {
 	_ = ini.MapTo(config, "./easydarwin.ini")
 	return nil
 }
+
+// ReloadConfig re-reads the configuration file.
+func ReloadConfig() {
+	_ = ini.MapTo(config, "./easydarwin.ini")
+}

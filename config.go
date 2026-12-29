@@ -43,7 +43,10 @@ func init() {
 			Description: "A RTSP server",
 		},
 	}
-	if err := ini.MapTo(config, "./easydarwin.ini"); nil != err {
-		panic(err)
-	}
+	_ = ini.MapTo(config, "./easydarwin.ini")
+}
+
+// ReloadConfig re-reads the configuration file.
+func ReloadConfig() {
+	_ = ini.MapTo(config, "./easydarwin.ini")
 }

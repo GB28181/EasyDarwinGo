@@ -154,6 +154,9 @@ func Init() (err error) {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
 
+	// Prometheus metrics (public, no auth for scraping)
+	Router.GET("/metrics", API.Metrics)
+
 	return
 }
 
