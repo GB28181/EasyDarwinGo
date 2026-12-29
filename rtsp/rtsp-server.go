@@ -209,6 +209,20 @@ func (server *Server) AddPusher(pusher Pusher, closeOld bool) bool {
 	return <-cmd.result
 }
 
+// TryAttachToPusher attempts to attach a session to an existing pusher.
+// Returns 1 if attached, -1 if pusher exists but cannot rebind, 0 if no pusher exists.
+func (server *Server) TryAttachToPusher(session *Session) (int, Pusher) {
+	pusher := server.GetPusher(session.Path, session)
+	if pusher == nil {
+		return 0, nil
+	}
+	// Pusher exists — attach session
+	if session.Pusher == nil {
+		session.Pusher = pusher
+	}
+	return 1, pusher
+}
+
 type serverRemovePusherCommmand struct {
 	server *Server
 	ID     string

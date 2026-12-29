@@ -10,11 +10,15 @@ import (
 	rotatelogs "github.com/lestrrat-go/file-rotatelogs"
 	"github.com/rifflock/lfshook"
 	"github.com/sirupsen/logrus"
+	"github.com/GB28181/EasyDarwin/utils"
 )
 
 var log = logrus.New()
 
 func initLog() error {
+	if err := utils.EnsureLogDir("./log"); err != nil {
+		return err
+	}
 	baseLogPath := path.Join("./log", "rtsp.log")
 	writer, err := rotatelogs.New(
 		baseLogPath+".%Y%m%d%H%M",

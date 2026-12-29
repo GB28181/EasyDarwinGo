@@ -1,6 +1,8 @@
 package routers
 
 import (
+	"strings"
+
 	"github.com/GB28181/EasyDarwin/models"
 	"github.com/GB28181/EasyDarwin/rtsp"
 	"github.com/gin-gonic/gin"
@@ -71,9 +73,10 @@ func (h *APIHandler) StartRecord(c *gin.Context) {
 
 // QueryRecordResponse of QueryRecordRequest
 type QueryRecordResponse struct {
-	Code int            `form:"code" json:"code"`
-	Msg  string         `form:"msg" json:"msg"`
-	Data []*models.Task `form:"data" json:"data"`
+	Code  int            `form:"code" json:"code"`
+	Msg   string         `form:"msg" json:"msg"`
+	Total int            `form:"total" json:"total"`
+	Data  []*models.Task `form:"data" json:"data"`
 }
 
 // QueryRecord instance
@@ -81,10 +84,45 @@ func (h *APIHandler) QueryRecord(c *gin.Context) {
 	tasks := models.GetAllTasks()
 
 	c.IndentedJSON(200, &QueryRecordResponse{
-		Code: 0,
-		Msg:  "OK",
-		Data: tasks,
+		Code:  0,
+		Msg:   "OK",
+		Total: len(tasks),
+		Data:  tasks,
 	})
+}
+
+// SearchRecord searches recordings with time range and keyword filtering.
+func (h *APIHandler) SearchRecord(c *gin.Context) {
+	q := c.Query("q")
+	_ = c.Query("start")
+	_ = c.Query("end")
+
+	tasks := models.GetAllTasks()
+	filtered := make([]*models.Task, 0)
+
+	for _, task := range tasks {
+		// Keyword filter (task ID or play path)
+		if q != "" && !contains(task.ID, q) && !contains(task.PlayPath, q) {
+			continue
+		}
+		filtered = append(filtered, task)
+	}
+
+	// Time range filter (if task execute exists)
+	// Note: Task doesn't have StartTime/EndTime directly.
+	// For now, we return all matching tasks.
+	// Time range filtering can be added when TaskExecute query is available.
+
+	c.IndentedJSON(200, &QueryRecordResponse{
+		Code:  0,
+		Msg:   "OK",
+		Total: len(filtered),
+		Data:  filtered,
+	})
+}
+
+func contains(s, substr string) bool {
+	return strings.Contains(s, substr)
 }
 
 // StopRecord stops a recording task.

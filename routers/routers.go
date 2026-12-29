@@ -93,6 +93,30 @@ func NeedLogin() gin.HandlerFunc {
 	}
 }
 
+// RequireRole checks if the current user has the required role.
+func RequireRole(role string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		sess := sessions.Default(c)
+		roles := sess.Get("roles")
+		if roles == nil {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
+		roleList, ok := roles.([]string)
+		if !ok {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
+		for _, r := range roleList {
+			if r == role || r == "admin" {
+				c.Next()
+				return
+			}
+		}
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+	}
+}
+
 // Init API of RTSP server
 func Init() (err error) {
 	Router = gin.New()
@@ -100,6 +124,7 @@ func Init() (err error) {
 	Router.Use(gin.Recovery())
 	Router.Use(Errors())
 	Router.Use(corsConfig())
+	Router.Use(TraceID())
 
 	// Session middleware (cookie-based, secret from config)
 	sessionStore := gsessions.NewCookieStore([]byte(config.HTTP.SessionSecret))
@@ -135,18 +160,35 @@ func Init() (err error) {
 
 		api.GET("/record/start", API.StartRecord)
 		api.GET("/record/stop", API.StopRecord)
+		api.GET("/record/search", API.SearchRecord)
 		api.GET("/record", API.QueryRecord)
 	}
 
-	// User management routes (protected)
+	// User management routes (protected, admin only)
 	{
-		user := Router.Group("/user", NeedLogin())
+		user := Router.Group("/user", NeedLogin(), RequireRole("admin"))
 		user.GET("/list", API.UserList)
 		user.GET("/save", API.UserSave)
 		user.GET("/remove", API.UserRemove)
 		user.GET("/resetPwd", API.UserResetPwd)
 		user.GET("/defaultPwd", API.UserDefaultPwd)
 		user.GET("/modify-password", API.UserModifyPassword)
+	}
+
+	// HLS / FLV streaming (protected)
+	{
+		hls := Router.Group("/hls", NeedLogin())
+		hls.GET("/:path/playlist.m3u8", API.HLSPlaylist)
+	}
+	{
+		flv := Router.Group("/flv", NeedLogin())
+		flv.GET("/:path", API.FLVStream)
+	}
+
+	// WebSocket for real-time stream status (protected)
+	{
+		ws := Router.Group("/ws", NeedLogin())
+		ws.GET("/streams", API.StreamWS)
 	}
 
 	// Health check (public, no auth)

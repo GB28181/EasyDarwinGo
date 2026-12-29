@@ -11,8 +11,8 @@ import (
 	"github.com/GB28181/EasyDarwin/rtsp"
 	"github.com/GB28181/EasyDarwin/utils"
 	"github.com/gin-gonic/gin"
-	"github.com/shirou/gopsutil/cpu"
-	"github.com/shirou/gopsutil/mem"
+	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/mem"
 )
 
 /**

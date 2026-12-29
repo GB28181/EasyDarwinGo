@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GB28181/EasyDarwin/models"
+	"github.com/GB28181/EasyDarwin/daemon"
 	"github.com/GB28181/EasyDarwin/record"
 	"github.com/GB28181/EasyDarwin/routers"
 	"github.com/GB28181/EasyDarwin/rtsp"
@@ -129,75 +129,10 @@ func (p *program) Start(s service.Service) (err error) {
 	}()
 
 	// Restart pushers
-	go func() {
-		log.Printf("demon pull streams")
-		for {
-			var streams []*models.Stream
-			streams, err := models.GetAllStream()
-			if err != nil {
-				log.Printf("find stream err:%v", err)
-				time.Sleep(10 * time.Second)
-				continue
-			}
-			for _, v := range streams {
-				if nil != rtsp.Instance.GetPusher(v.CustomPath, nil) {
-					continue
-				}
-
-				agent := fmt.Sprintf("EasyDarwinGo/%s", routers.BuildVersion)
-				if routers.BuildDateTime != "" {
-					agent = fmt.Sprintf("%s(%s)", agent, routers.BuildDateTime)
-				}
-				client, err := rtsp.NewRTSPClient(
-					rtsp.GetServer(), v.ID, v.URL, int64(v.HeartbeatInterval)*1000, agent)
-				if err != nil {
-					continue
-				}
-				client.CustomPath = v.CustomPath
-
-				pusher := rtsp.NewClientPusher(client)
-				err = client.Start(time.Duration(v.IdleTimeout) * time.Second)
-				if err != nil {
-					log.Printf("Pull stream err :%v", err)
-					continue
-				}
-				rtsp.GetServer().AddPusher(pusher, true)
-				//streams = streams[0:i]
-				//streams = append(streams[:i], streams[i+1:]...)
-			}
-			time.Sleep(10 * time.Second)
-		}
-	}()
+	go daemon.StartStreamDaemon()
 
 	// Restart record
-	go func() {
-		log.Printf("demon pull recorders")
-		for {
-			tasks := models.GetAllTasks()
-			for _, task := range tasks {
-				log.Print(task.String())
-				// TODO: More safe pusher.AddPlayer
-				pusher := rtsp.Instance.GetPusher(task.PlayPath, nil)
-				if nil == pusher {
-					continue
-				}
-				if nil != pusher.GetPlayer(task.ID) {
-					continue
-				}
-				log.Printf("Task[%s] off, restarting", task.ID)
-				recorder, err := rtsp.NewRecorder(task, pusher)
-				if nil != err {
-					log.Printf("NewRecorder error[%v]", err)
-					continue
-				}
-				if err = pusher.AddPlayer(recorder); nil != err {
-					log.Printf("Addplayer error[%v]", err)
-					continue
-				}
-			}
-			time.Sleep(10 * time.Second)
-		}
-	}()
+	go daemon.StartRecorderDaemon()
 
 	// Start recording cleanup (7 days retention)
 	record.StartCleanup(7 * 24 * time.Hour)

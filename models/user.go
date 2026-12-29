@@ -8,9 +8,10 @@ import (
 
 // User represents a system user.
 type User struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Password string `json:"password,omitempty"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Password string   `json:"password,omitempty"`
+	Roles    []string `json:"roles,omitempty"`
 }
 
 func userKey(id string) string {

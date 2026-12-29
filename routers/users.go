@@ -31,6 +31,7 @@ func (h *APIHandler) Login(c *gin.Context) {
 				sess := sessions.Default(c)
 				sess.Set("uid", "admin")
 				sess.Set("name", username)
+				sess.Set("roles", []string{"admin"})
 				sess.Save()
 				c.IndentedJSON(http.StatusOK, gin.H{"id": "admin", "name": username})
 				return
@@ -48,6 +49,7 @@ func (h *APIHandler) Login(c *gin.Context) {
 	sess := sessions.Default(c)
 	sess.Set("uid", user.ID)
 	sess.Set("name", user.Name)
+	sess.Set("roles", user.Roles)
 	sess.Save()
 	c.IndentedJSON(http.StatusOK, gin.H{"id": user.ID, "name": user.Name})
 }
