@@ -23,6 +23,7 @@ type _Player struct {
 	*Session
 	Pusher Pusher
 	queue  chan *RTPPack
+	paused bool
 }
 
 // NewPlayer of network session
@@ -92,6 +93,9 @@ func (player *_Player) Start() {
 			}
 			continue
 		}
+		if player.paused {
+			continue
+		}
 		if err := player.Session.SendRTP(pack); err != nil {
 			log.Error(err)
 		}
@@ -105,4 +109,9 @@ func (player *_Player) Start() {
 
 func (player *_Player) Stop() {
 	player.Session.Stop()
+}
+
+// Pause pauses or resumes RTP sending.
+func (player *_Player) Pause(paused bool) {
+	player.paused = paused
 }

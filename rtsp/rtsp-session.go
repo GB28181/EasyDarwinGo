@@ -405,6 +405,9 @@ func (session *Session) handleRequest(req *Request) {
 		case "PLAY", "RECORD":
 			switch session.Type {
 			case SESSEION_TYPE_PLAYER:
+				if p, ok := session.Player.(*_Player); ok {
+					p.Pause(false)
+				}
 				session.Pusher.AddPlayer(session.Player)
 				// case SESSION_TYPE_PUSHER:
 				// 	session.Server.AddPusher(session.Pusher)
@@ -733,7 +736,9 @@ func (session *Session) handleRequest(req *Request) {
 			res.Status = "Error Status"
 			return
 		}
-		// TODO: implement pause
+		if p, ok := session.Player.(*_Player); ok {
+			p.Pause(true)
+		}
 	}
 }
 
