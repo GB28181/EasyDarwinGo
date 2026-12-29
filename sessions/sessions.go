@@ -71,7 +71,7 @@ type Session interface {
 
 func Sessions(name string, store Store) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		s := &session{name, c.Request, store, nil, false, c.Writer, false}
+		s := &session{name: name, request: c.Request, store: store, written: false, writer: c.Writer, gorilla: false}
 		c.Set(DefaultKey, s)
 		defer s.Save()
 		c.Next()
@@ -80,20 +80,21 @@ func Sessions(name string, store Store) gin.HandlerFunc {
 
 func GorillaSessions(name string, store Store) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		s := &session{name, c.Request, store, nil, false, c.Writer, true}
+		s := &session{name: name, request: c.Request, store: store, written: false, writer: c.Writer, gorilla: true}
 		c.Set(DefaultKey, s)
 		c.Next()
 	}
 }
 
 type session struct {
-	name    string
-	request *http.Request
-	store   Store
-	session *sessions.Session
-	written bool
-	writer  http.ResponseWriter
-	gorilla bool
+	name      string
+	request   *http.Request
+	store     Store
+	session   *sessions.Session
+	written   bool
+	writer    http.ResponseWriter
+	gorilla   bool
+	destroyed bool
 }
 
 func (s *session) Get(key interface{}) interface{} {
@@ -136,6 +137,9 @@ func (s *session) Options(options Options) {
 }
 
 func (s *session) Save() error {
+	if s.destroyed {
+		return nil
+	}
 	if s.Written() {
 		e := s.Session().Save(s.request, s.writer)
 		if e == nil {
@@ -165,8 +169,10 @@ func (s *session) SetMaxAge(maxAge int) {
 }
 
 func (s *session) Destroy() {
-	s.SetMaxAge(-1)
 	s.Clear()
+	s.destroyed = true
+	s.Session().Options.MaxAge = -1
+	http.SetCookie(s.writer, sessions.NewCookie(s.name, "", s.Session().Options))
 }
 
 func (s *session) Written() bool {
